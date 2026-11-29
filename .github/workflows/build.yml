@@ -101,7 +101,8 @@ jobs:
       - run: npm ci
       - name: Przygotuj pliki aplikacji (www/) i zsynchronizuj projekt Android
         run: npm run android:sync
-      - name: Własny klucz podpisu (opcjonalnie, z sekretów)
+      # Wydanie (tag v*) bez sekretów kończy się błędem, żeby nigdy nie opublikować APK podpisanego kluczem testowym.
+      - name: Klucz podpisu (z sekretów)
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -110,6 +111,13 @@ jobs:
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/own.keystore"
             echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/own.keystore" >> "$GITHUB_ENV"
             echo "ANDROID_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "APK_SUFFIX=" >> "$GITHUB_ENV"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "::error::Brak sekretu ANDROID_KEYSTORE_B64 – wydanie nie może być podpisane kluczem testowym."
+            exit 1
+          else
+            echo "APK_SUFFIX=-TEST" >> "$GITHUB_ENV"
+            echo "::warning::Brak sekretów podpisu – APK podpisany jednorazowym kluczem debug (tylko do testów)."
           fi
       - name: Zbuduj APK
         working-directory: android
@@ -117,11 +125,14 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew assembleRelease --no-daemon
+      - name: Usuń klucz z dysku
+        if: always()
+        run: rm -f "$RUNNER_TEMP/own.keystore"
       - name: Nazwij plik APK
         run: |
           VERSION=$(node -p "require('./package.json').version")
           mkdir -p dist
-          cp android/app/build/outputs/apk/release/app-release.apk "dist/CoinTracko-${VERSION}-android.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/CoinTracko-${VERSION}-android${APK_SUFFIX}.apk"
       - uses: actions/upload-artifact@v7
         with:
           name: CoinTracko-android-apk

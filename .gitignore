@@ -13,3 +13,8 @@ android/capacitor-cordova-android-plugins/
 test/out-*
 *.log
 .DS_Store
+
+# Klucze podpisu – nigdy w repozytorium
+*.jks
+*.keystore
+*.p12

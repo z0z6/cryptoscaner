@@ -58,7 +58,7 @@ npm run android:apk  # APK (wymaga Android SDK i JDK 21)
   - `market.js` – klient CoinGecko, `chart.js` – wykresy, `platform.js` – różnice Electron / Android / przeglądarka
   - `oracles.js` – źródła cen i konsensus, `history.js` – historia dzienna, `intel.js` – wiadomości i anomalie, `cache.js` – pamięć podręczna (IndexedDB), `allowlist.js` – lista dozwolonych adresów, `extras.js` – widoki tych funkcji
 - `src/main/` – proces główny Electrona (okno, zasobnik, powiadomienia, dane w pliku JSON, `web-server.js` – lokalny podgląd w przeglądarce)
-- `android/` – projekt Android (Capacitor). Plik `android/app/cointracko.keystore` to stały klucz podpisu trzymany w repozytorium, dzięki czemu kolejne wersje APK instalują się jako aktualizacja. Do publikacji w sklepie użyj własnego klucza.
+- `android/` – projekt Android (Capacitor). Klucz podpisu APK nie jest trzymany w repozytorium – wydania podpisuje wyłącznie własny klucz z sekretów GitHub Actions.
 
 ## Bezpieczeństwo i wydajność
 
@@ -67,6 +67,6 @@ npm run android:apk  # APK (wymaga Android SDK i JDK 21)
 - Podgląd w przeglądarce: tylko `127.0.0.1`, domyślnie wyłączony, sprawdzanie `Host`/`Origin`/`Sec-Fetch-Site`, nagłówek wymagany przy zapisie, nagłówki bezpieczeństwa i limity połączeń. Ma dostęp do niego każdy program uruchomiony na tym komputerze – włączaj go tylko na swoim koncie.
 - Plik z danymi ma uprawnienia `0600` (katalog `0700`). Android: bez kopii zapasowej, bez ruchu jawnego, bez zaufania do certyfikatów użytkownika.
 - Wydajność: wspólna pamięć podręczna i łączenie identycznych zapytań, ceny z oracle pobierane równolegle z notowaniami, historia 6 lat pobierana raz i dopisywana przyrostowo, wyłączony proces GPU (mniej pamięci), wiadomości co 20 min.
-- CI: uprawnienia tylko do odczytu (zapis tylko w zadaniu wydania), `npm audit` zależności produkcyjnych, Dependabot. Opcjonalny własny klucz podpisu APK: sekrety `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` (zmiana klucza wymaga jednorazowej deinstalacji poprzedniej wersji).
+- CI: uprawnienia tylko do odczytu (zapis tylko w zadaniu wydania), `npm audit` zależności produkcyjnych, Dependabot. Klucz podpisu APK: sekrety `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` – wymagane do wydania (tag `v*`); bez nich powstaje tylko testowy `…-TEST.apk`. Klucz utworzysz poleceniem `keytool -genkeypair -v -keystore cointracko.jks -alias cointracko -keyalg RSA -keysize 4096 -validity 10000` (zmiana klucza wymaga jednorazowej deinstalacji poprzedniej wersji).
 
 Dane (aktywa i obserwowane) są zapisywane wyłącznie na urządzeniu. Notowania mają charakter informacyjny i nie stanowią porady inwestycyjnej.

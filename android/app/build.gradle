@@ -21,17 +21,11 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // Podpis: gdy w środowisku (GitHub Actions: sekrety) podano własny klucz, używamy go; w przeciwnym razie – stały klucz
-    // z repozytorium, dzięki któremu kolejne wersje APK instalują się na poprzednich bez utraty danych.
-    // Własny klucz ustawia się sekretami ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
-    // (uwaga: zmiana klucza wymaga jednorazowej deinstalacji dotychczasowej aplikacji – Android nie pozwala zmienić podpisu przy aktualizacji).
+    // Podpis wydań: wyłącznie własny klucz z sekretów GitHub Actions (ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD,
+    // ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD). Klucza nigdy nie trzymamy w repozytorium.
+    // Bez sekretów APK dostaje domyślny klucz debug Android Gradle Plugin (tylko do testów).
+    // Uwaga: zmiana klucza wymaga jednorazowej deinstalacji dotychczasowej aplikacji.
     signingConfigs {
-        shared {
-            storeFile file('cointracko.keystore')
-            storePassword 'cointracko'
-            keyAlias 'cointracko'
-            keyPassword 'cointracko'
-        }
         if (System.getenv('ANDROID_KEYSTORE_FILE')) {
             own {
                 storeFile file(System.getenv('ANDROID_KEYSTORE_FILE'))
@@ -46,11 +40,8 @@ android {
         abortOnError false
     }
     buildTypes {
-        debug {
-            signingConfig signingConfigs.shared
-        }
         release {
-            signingConfig System.getenv('ANDROID_KEYSTORE_FILE') ? signingConfigs.own : signingConfigs.shared
+            signingConfig System.getenv('ANDROID_KEYSTORE_FILE') ? signingConfigs.own : signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
